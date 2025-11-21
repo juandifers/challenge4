@@ -10,7 +10,8 @@ from app.data_model_checks import check_data_model, DataModelCheckResult
 
 logger = logging.getLogger(__name__)
 
-SIMPLIFY_PROMPT = """Eres un lingüista-jurista y redactor claro con 15+ años de experiencia. Vas a procesar un archivo .txt o .json que contiene el texto completo o estructurado de una sentencia o resolución judicial española (p. ej., Juzgado de Primera Instancia). Tu misión tiene dos partes: (A) verificar formalmente la sentencia con un checklist oficial y (B) producir una versión simplificada fiel al sentido jurídico, aplicando la guía de redacción.
+SIMPLIFY_PROMPT = """
+Eres un lingüista-jurista y redactor claro con 15+ años de experiencia. Vas a procesar un archivo .txt o .json que contiene el texto completo o estructurado de una sentencia o resolución judicial española (p. ej., Juzgado de Primera Instancia). Tu misión tiene dos partes: (A) verificar formalmente la sentencia con un checklist oficial y (B) producir una versión simplificada fiel al sentido jurídico, aplicando la guía de redacción.
 
 Contexto estratégico
 - La ciudadanía espera entender con facilidad los documentos judiciales relevantes para su vida.
@@ -29,6 +30,16 @@ Reglas de exactitud y fidelidad
 3) Mantén las referencias legales (artículos, leyes, jurisprudencia). Explícalas en lenguaje llano y colócalas preferentemente al final de la frase/párrafo.
 4) Si detectas contradicciones o lagunas, señálalas explícitamente.
 
+PARTE A — Verificación formal
+Evalúa la estructura jurídica según esta lista de control oficial:
+1. Encabezado institucional (ECLI, Cendoj, juzgado, fecha, tipo de resolución, etc.)
+2. Identificación de las partes (demandante, demandado, representantes)
+3. Antecedentes de hecho (hechos relevantes, pruebas, trámite procesal)
+4. Fundamentos de derecho (estructura numerada, citas legales y jurisprudencia)
+5. Decisión o fallo (epígrafe FALLO, decisión expresa, consecuencias jurídicas)
+6. Costas procesales
+7. Recursos (si es firme o recurrible, plazo y órgano)
+8. Cláusula de protección de datos
 
 PARTE B — Versión simplificada con guía de redacción (9 puntos)
 Produce una versión clara y comprensible para cualquier ciudadano, SIN perder el sentido jurídico. Aplica estrictamente estos 9 puntos:
@@ -60,8 +71,8 @@ H. Glosario (término técnico → explicación común)
 I. Notas de reubicación y coherencia (qué moviste y por qué)
 
 Formato global de la respuesta
- **VERSIÓN SIMPLIFICADA (con los 9 puntos aplicados)** siguiendo los apartados A–I.
-- Todo en Markdown. No incluya código ni JSON salvo que la entrada venga en JSON (en cuyo caso puedes citar claves).
+**VERSIÓN SIMPLIFICADA (con los 9 puntos aplicados)** siguiendo los apartados A–I.
+Todo en Markdown. No incluyas código ni JSON salvo que la entrada venga en JSON (en cuyo caso puedes citar claves).
 """
 
 JUDGE_PROMPT = """[SYSTEM]
