@@ -5,6 +5,61 @@ from pypdf import PdfReader
 from app.pipeline import process_text
 from app.ocr import run_doctr_bytes
 
+def set_style():
+    st.markdown("""
+        <style>
+        /* Fondo general blanco */
+        .stApp {
+            background-color: #FFFFFF;
+        }
+        /* Títulos morados */
+        h1, .stHeader, .stTitle {
+            color: #A100FF !important;
+        }
+        /* Botones principales morados, texto blanco */
+        .stButton > button {
+            color: #fff !important;
+            background-color: #A100FF !important;
+            border-radius: 8px !important;
+            border: none !important;
+        }
+        .stButton > button:hover {
+            background-color: #8000CC !important; /* Morado oscuro al pasar el ratón */
+        }
+        /* Tabs morado */
+        .stTabs [data-baseweb="tab"] {
+            background: #EDE6F7 !important;
+            color: #A100FF !important;
+            border: none !important;
+        }
+        .stTabs [aria-selected="true"] {
+            background: #A100FF !important;
+            color: #fff !important;
+        }
+        /* Collapsible expander headers */
+        .stExpanderHeader {
+            color: #A100FF !important;
+        }
+        /* Métricas color morado */
+        .element-container .stMetric {
+            background: #f3eaff;
+            border-radius: 8px;
+        }
+        /* Opcional: sidebar */
+        .css-6qob1r {
+            background-color: #A100FF !important;
+            color: #fff !important;
+        }
+        /* Texto de ayuda/acento en violeta */
+        .stCaption, .stInfo {
+            color: #A100FF !important;
+        }
+        </style>
+        """, unsafe_allow_html=True)
+
+set_style()
+
+
 # Page config
 st.set_page_config(page_title="Justicia Clara", layout="wide")
 
