@@ -1,0 +1,58 @@
+{
+  "encabezado_institucional": {
+    "roj": null,
+    "ecli": null,
+    "id_cendoj": null,
+    "organo_judicial": "Juzgado de Primera Instancia nº 104 bis de Madrid",
+    "sede_seccion": null,
+    "fecha_resolucion": "2025-02-07",
+    "numero_recurso": null,
+    "numero_resolucion": null,
+    "tipo_procedimiento": "juicio ordinario",
+    "nombre_ponente_juez": null,
+    "tipo_resolucion": null
+  },
+  "identificacion_partes": {
+    "nombre_demandante": "D./Dña. Maximo",
+    "nombre_demandado": "Wizink Bank, S.A.",
+    "nombre_procuradores": [
+      "D./Dña. Roberto de Hoyos Mencía",
+      "D./Dña. Gemma Donderis de Salazar"
+    ],
+    "nombre_abogados": null,
+    "representacion_apoderamiento": null
+  },
+  "antecedentes_hecho": {
+    "descripcion_proceso": "Se presentó una demanda de juicio ordinario, se admitió a trámite, se dio traslado a la parte demandada, y se celebró una audiencia previa.",
+    "relato_hechos_relevantes": "La parte demandante solicita la nulidad del sistema de amortización y del contrato por usura, mientras que la parte demandada se opone.",
+    "mencion_pruebas_practicadas": null,
+    "cumplimiento_prescripciones_legales": null
+  },
+  "fundamentos_derecho": {
+    "exposicion_juridica": "El demandante busca declarar nulo el sistema de amortización revolving y el contrato por usura.",
+    "normas_aplicables": [
+      "art. 80 del RD legislativo 1/2007"
+    ],
+    "citas_jurisprudencia": null,
+    "aplicacion_derecho_caso": "El sistema de amortización revolving no supera el control de transparencia, lo que lo hace abusivo.",
+    "razonamiento_logico": "La nulidad de la cláusula de interés implica la nulidad del contrato completo."
+  },
+  "decision_fallo": {
+    "epigrafe": null,
+    "declaracion_expresa": "Se estima la demanda de Maximo contra Wizink Bank.",
+    "consecuencias_juridicas": "Wizink Bank debe reintegrar las cantidades abonadas que excedan el capital dispuesto, más intereses.",
+    "ejecucion_determinacion_posterior": "Se imponen las costas a la parte demandada."
+  },
+  "costas_procesales": {
+    "pronunciamiento_costas": "Se imponen las costas a la parte demandada."
+  },
+  "recursos": {
+    "es_firme": false,
+    "plazo_recurso": "20 días desde la notificación",
+    "organo_competente_recurso": null
+  },
+  "clausula_proteccion_datos": {
+    "advertencia_tratamiento_datos": null,
+    "limitaciones_difusion": null
+  }
+}

@@ -1,0 +1,52 @@
+**VERSIÓN SIMPLIFICADA**
+
+A. **Resumen ejecutivo**  
+El Juzgado de Primera Instancia nº 104 bis de Madrid ha declarado nulo el sistema de amortización revolving de Wizink Bank, lo que implica la nulidad del contrato de tarjeta de crédito. La entidad deberá reintegrar al demandante, Maximo, las cantidades pagadas que excedan el capital dispuesto, más los intereses correspondientes. Además, se imponen las costas a la parte demandada.
+
+B. **Partes y rol procesal**  
+- **Demandante**: D./Dña. Maximo, representado por el procurador D./Dña. Roberto de Hoyos Mencía.  
+- **Demandado**: Wizink Bank, S.A., representado por la procuradora D./Dña. Gemma Donderis de Salazar.
+
+C. **Hechos: probados vs. controvertidos**  
+- **Hechos probados**: Se presentó una demanda de juicio ordinario, se admitió a trámite, se dio traslado a la parte demandada, y se celebró una audiencia previa.  
+- **Hechos controvertidos**: La parte demandante solicita la nulidad del sistema de amortización y del contrato por usura, mientras que la parte demandada se opone.
+
+D. **Fundamentos jurídicos**  
+1. **Pretensiones de las partes**: El demandante busca declarar nulo el sistema de amortización revolving y el contrato por usura.  
+2. **Excepción de prescripción**: Se desestima la excepción de prescripción, ya que el plazo comienza a contar desde la declaración de nulidad de la cláusula.  
+3. **Normativa aplicable**: Las cláusulas deben ser claras y comprensibles (art. 80 del RD legislativo 1/2007).  
+4. **Control de transparencia**: El sistema de amortización revolving no supera el control de transparencia, lo que lo hace abusivo.  
+5. **Consecuencia**: La nulidad de la cláusula de interés implica la nulidad del contrato completo.  
+6. **Costas**: Se imponen las costas a la parte demandada.
+
+E. **Parte dispositiva**  
+1. Se estima la demanda de Maximo contra Wizink Bank.  
+2. Se declara nulo el sistema de amortización revolving.  
+3. Se declara nulo el contrato de tarjeta de crédito.  
+4. Wizink Bank debe reintegrar las cantidades abonadas que excedan el capital dispuesto, más intereses.  
+5. Se imponen las costas a la parte demandada.  
+6. Se puede interponer recurso de apelación en 20 días.
+
+F. **Fechas y plazos clave**  
+
+| Concepto                     | Fecha/plazo                | Cómputo         | Efecto                                      |
+|------------------------------|----------------------------|------------------|---------------------------------------------|
+| Fecha de la sentencia        | 7 de febrero de 2025       | -                | Inicio del cómputo para recursos            |
+| Plazo para recurso de apelación | 20 días desde la notificación | 20 días          | Posibilidad de apelar la sentencia          |
+
+G. **Qué debe hacer la persona afectada**  
+- Revisar la sentencia y entender sus implicaciones.  
+- Si desea apelar, preparar el recurso en el plazo de 20 días.  
+- Contactar con su procurador para más detalles sobre el proceso de apelación.  
+- Estar atento a la devolución de las cantidades abonadas.
+
+H. **Glosario**  
+- **Sistema de amortización revolving**: Un tipo de crédito donde el prestatario puede disponer de un límite de crédito y pagar cuotas mínimas, lo que puede llevar a un endeudamiento prolongado.  
+- **Nulidad**: La declaración de que un contrato o cláusula no tiene validez legal.  
+- **Usura**: Práctica de cobrar intereses excesivos por un préstamo.
+
+I. **Notas de reubicación y coherencia**  
+- Se ha reubicado la información sobre las partes y el procedimiento al inicio para facilitar la comprensión.  
+- Se han agrupado los fundamentos jurídicos en secciones claras para mejorar la legibilidad.  
+- Se ha mantenido la estructura de la parte dispositiva numerada para claridad.  
+- Se han explicado términos técnicos en el glosario para facilitar la comprensión del texto.

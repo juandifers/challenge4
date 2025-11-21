@@ -93,14 +93,51 @@ class DocumentoLegal(BaseModel):
     clausula_proteccion_datos: Optional[ClausulaProteccionDatos] = Field(None, description="Data protection clause")
 
 
-# Legacy model for backward compatibility (if needed)
+class ComponentEvaluation(BaseModel):
+    """Evaluation of a specific component (fallo, fundamentos, etc.)."""
+    estado: str = Field(..., description="correcto | parcial | problematico")
+    comentario: str = Field(..., description="Brief explanation")
+
+
+class EquivalenciaJuridica(BaseModel):
+    """Legal equivalence evaluation (qualitative)."""
+    nivel: str = Field(..., description="alta | media | baja")
+    fallo_efectos: ComponentEvaluation
+    fundamentos: ComponentEvaluation
+    hechos: ComponentEvaluation
+    plazos_montos_condiciones: ComponentEvaluation
+    problemas_legales: List[str] = Field(default_factory=list)
+
+
+class ClaridadPunto(BaseModel):
+    """Single clarity guide point evaluation."""
+    punto: int = Field(..., description="Point number (1-9)")
+    nombre: str = Field(..., description="Point name")
+    cumple: bool = Field(..., description="Whether it complies")
+    critico: bool = Field(False, description="Whether failure is critical")
+    comentario: str = Field("", description="Evidence or suggestion")
+
+
+class GuiaClara(BaseModel):
+    """Clarity guide evaluation."""
+    nivel: str = Field(..., description="cumple | mejorable | no_cumple")
+    puntos: List[ClaridadPunto] = Field(default_factory=list)
+
+
+class JudgeResult(BaseModel):
+    """Judge evaluation result (qualitative, no numeric scores)."""
+    veredicto: str = Field(..., description="ACEPTAR | RECHAZAR")
+    equivalencia_juridica: EquivalenciaJuridica
+    guia_clara: GuiaClara
+    sugerencias: List[str] = Field(default_factory=list)
+
+
 class SimplifyResult(BaseModel):
     """Result of text simplification process."""
     
     original: str = Field(..., description="Original text")
     simplified: str = Field(..., description="Simplified text")
-    similarity: float = Field(..., ge=0.0, le=1.0, description="Semantic similarity score")
-    checks: dict = Field(default_factory=dict, description="Deterministic validation checks")
-    details: dict = Field(default_factory=dict, description="Detailed validation information")
-    judge: Optional[dict] = Field(None, description="LLM judge evaluation")
+    checks: dict = Field(default_factory=dict, description="Deterministic + data model checks")
+    judge: Optional[dict] = Field(None, description="LLM judge evaluation (qualitative)")
+    ok: bool = Field(..., description="Final decision: accepted or rejected")
 

@@ -112,16 +112,18 @@ with tab1:
             st.divider()
             st.subheader("📊 Resultados")
             
-            col1, col2 = st.columns(2)
+            col1, col2, col3 = st.columns(3)
             
             with col1:
-                st.metric("Estado", "✅ Aprobado" if ok else "❌ Rechazado")
-                st.metric("Similitud", f"{result.similarity:.3f}")
+                st.metric("Estado Final", "✅ Aprobado" if ok else "❌ Rechazado")
             
             with col2:
-                checks_pass = all(v for k, v in result.checks.items() if k != "negation_flip")
+                checks_pass = all(v for k, v in result.checks.items() if k != "negation_flip" and k != "data_model_ok")
                 st.metric("Verificación", "✅ Pass" if checks_pass else "❌ Fail")
-                st.metric("Negación", "✅ OK" if not result.checks.get("negation_flip") else "❌ Cambiada")
+            
+            with col3:
+                data_model_ok = result.checks.get("data_model_ok", True)
+                st.metric("Modelo Datos", "✅ OK" if data_model_ok else "❌ Fail")
             
             # Show simplified text
             st.subheader("📝 Texto Simplificado")
@@ -162,15 +164,18 @@ with tab2:
             
             # Display results
             st.subheader("Resultado")
-            col1, col2 = st.columns(2)
+            col1, col2, col3 = st.columns(3)
             
             with col1:
-                st.metric("Estado", "✅ Aprobado" if ok else "❌ Rechazado")
-                st.metric("Similitud", f"{result.similarity:.3f}")
+                st.metric("Estado Final", "✅ Aprobado" if ok else "❌ Rechazado")
             
             with col2:
-                st.metric("Verificación", "✅ Pass" if all(v for k, v in result.checks.items() if k != "negation_flip") else "❌ Fail")
-                st.metric("Negación", "✅ OK" if not result.checks.get("negation_flip") else "❌ Cambiada")
+                checks_pass = all(v for k, v in result.checks.items() if k != "negation_flip" and k != "data_model_ok")
+                st.metric("Verificación", "✅ Pass" if checks_pass else "❌ Fail")
+            
+            with col3:
+                data_model_ok = result.checks.get("data_model_ok", True)
+                st.metric("Modelo Datos", "✅ OK" if data_model_ok else "❌ Fail")
             
             # Show simplified text
             st.subheader("Texto Simplificado")
@@ -180,9 +185,35 @@ with tab2:
             with st.expander("📊 Detalles de Validación"):
                 st.json({
                     "checks": result.checks,
-                    "details": result.details,
                     "judge": result.judge
                 })
+            
+            # Show data model checks if available
+            if result.judge and "_debug_data_model" in result.judge:
+                with st.expander("🔍 Análisis de Modelo de Datos"):
+                    debug_data = result.judge["_debug_data_model"]
+                    if debug_data.get("data_model_checks"):
+                        dm_checks = debug_data["data_model_checks"]
+                        
+                        st.markdown("### Estado del Modelo")
+                        st.write(f"**Resultado:** {'✅ APROBADO' if dm_checks['ok'] else '❌ RECHAZADO'}")
+                        
+                        if dm_checks.get("missing_critical"):
+                            st.markdown("#### 🔴 Campos críticos ausentes:")
+                            for field in dm_checks["missing_critical"]:
+                                st.write(f"- {field}")
+                        
+                        if dm_checks.get("changed_critical"):
+                            st.markdown("#### ⚠️ Campos críticos modificados:")
+                            for diff in dm_checks["changed_critical"]:
+                                st.write(f"**{diff['field']}:**")
+                                st.write(f"  - Original: `{diff['original'][:100]}`")
+                                st.write(f"  - Simplificado: `{diff['simplified'][:100]}`")
+                        
+                        if dm_checks.get("notes"):
+                            st.markdown("#### 📝 Notas:")
+                            for note in dm_checks["notes"][:5]:
+                                st.info(note)
             
             # Show original (collapsed)
             with st.expander("📄 Texto Original"):

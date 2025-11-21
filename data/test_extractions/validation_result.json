@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "missing_critical": [],
+  "changed_critical": [],
+  "changed_noncritical": [],
+  "notes": [
+    "Campo decision_fallo.declaracion_expresa no encontrado en el documento original.",
+    "Campo decision_fallo.consecuencias_juridicas no encontrado en el documento original.",
+    "Campo recursos.plazo_recurso no encontrado en el documento original.",
+    "Campo no crítico encabezado_institucional.tipo_resolucion ausente en simplificado.",
+    "Campo costas_procesales.pronunciamiento_costas no encontrado en el documento original."
+  ]
+}

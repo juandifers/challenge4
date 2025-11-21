@@ -1,0 +1,79 @@
+{
+  "encabezado_institucional": {
+    "roj": "SJPI 281/2025",
+    "ecli": "ES:JPI:2025:281",
+    "id_cendoj": "28079421042025100001",
+    "organo_judicial": "Juzgado de Primera Instancia",
+    "sede_seccion": "Madrid, Sección: 104",
+    "fecha_resolucion": "2025-02-07",
+    "numero_recurso": "2101/2024",
+    "numero_resolucion": "435/2025",
+    "tipo_procedimiento": "Procedimiento ordinario",
+    "nombre_ponente_juez": "ALICIA VISITACION MARTIN",
+    "tipo_resolucion": "Sentencia"
+  },
+  "identificacion_partes": {
+    "nombre_demandante": "D./Dña. Maximo",
+    "nombre_demandado": "WIZINK BANK, S.A.",
+    "nombre_procuradores": [
+      "D./Dña. ROBERTO DE HOYOS MENCIA",
+      "D./Dña. GEMMA DONDERIS DE SALAZAR"
+    ],
+    "nombre_abogados": [
+      "Águeda María Martín Fernández",
+      "David Castillejo Río"
+    ],
+    "representacion_apoderamiento": null
+  },
+  "antecedentes_hecho": {
+    "descripcion_proceso": "Por turno de reparto correspondió a este Juzgado demanda de juicio ordinario presentada por el/a citado/a procurador/a en la representación referida, en la que tras exponer los hechos y fundamentos de derecho que creyó aplicables terminaba en el suplico solicitando se dictara sentencia, conforme a los pedimentos que se exponían y que se dan aquí por reproducidos.",
+    "relato_hechos_relevantes": "Admitida a trámite la demanda se dio traslado a la entidad demandada, que contestó en tiempo y forma. Citadas las partes, se celebró Audiencia Previa el día señalado al efecto, proponiéndose como única prueba la documental, quedando los autos conclusos para sentencia.",
+    "mencion_pruebas_practicadas": "la documental",
+    "cumplimiento_prescripciones_legales": "En la tramitación del presente procedimiento se han observado las prescripciones legales."
+  },
+  "fundamentos_derecho": {
+    "exposicion_juridica": "Por la parte actora se ejercita acción de declaración de nulidad del sistema de amortización revolving, subsidiariamente, de la condición que recoge el interés remuneratorio y de manera subsidiaria, de la nulidad del contrato por usura. La parte demandada se opone.",
+    "normas_aplicables": [
+      "artículo 3 de la Ley de Usura",
+      "artículo 1969 del Código Civil",
+      "art. 80 del RD legislativo 1/2007, de 16 de noviembre",
+      "Artículo 10.1 de la Ley General para la Defensa de los Consumidores y Usuarios de 1.984"
+    ],
+    "citas_jurisprudencia": [
+      "SAP de Madrid de 21 de diciembre de 2023 (secc 25)",
+      "SAP de Madrid de 8 de enero de 2024 (secc 13)",
+      "sentencia de 20 de enero de 2020",
+      "sentencia de 21 de enero de 2021",
+      "sentencias 367/2016, de 3 de junio",
+      "30/2017, de 18 de enero",
+      "41/2017, de 20 de enero",
+      "57/2017, de 30 de enero",
+      "587/2017, de 2 de noviembre",
+      "639/2017, de 23 de noviembre",
+      "8/2018, de 10 de enero",
+      "314/2018, de 28 de mayo",
+      "56/2020, de 27 de enero",
+      "265/2020, de 9 de junio"
+    ],
+    "aplicacion_derecho_caso": null,
+    "razonamiento_logico": null
+  },
+  "decision_fallo": {
+    "epigrafe": null,
+    "declaracion_expresa": null,
+    "consecuencias_juridicas": null,
+    "ejecucion_determinacion_posterior": null
+  },
+  "costas_procesales": {
+    "pronunciamiento_costas": null
+  },
+  "recursos": {
+    "es_firme": null,
+    "plazo_recurso": null,
+    "organo_competente_recurso": null
+  },
+  "clausula_proteccion_datos": {
+    "advertencia_tratamiento_datos": null,
+    "limitaciones_difusion": null
+  }
+}

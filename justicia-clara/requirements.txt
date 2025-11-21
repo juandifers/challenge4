@@ -11,3 +11,4 @@ pdf2image
 pillow
 # torch and torchvision should be installed separately with:
 # pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+openai

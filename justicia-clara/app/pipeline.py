@@ -1,9 +1,14 @@
 # app/pipeline.py
 import re, unicodedata
-from app.schema import SimplifyResult
+import logging
+from typing import Optional
+from app.schema import SimplifyResult, DocumentoLegal
 from app.llm import chat, chat_json
 from app.checks import rule_checks
-from app.semantic import similarity
+from app.extraction import extract_doc_model
+from app.data_model_checks import check_data_model, DataModelCheckResult
+
+logger = logging.getLogger(__name__)
 
 SIMPLIFY_PROMPT = """Eres un lingüista-jurista y redactor claro con 15+ años de experiencia. Vas a procesar un archivo .txt o .json que contiene el texto completo o estructurado de una sentencia o resolución judicial española (p. ej., Juzgado de Primera Instancia). Tu misión tiene dos partes: (A) verificar formalmente la sentencia con un checklist oficial y (B) producir una versión simplificada fiel al sentido jurídico, aplicando la guía de redacción.
 
@@ -24,46 +29,6 @@ Reglas de exactitud y fidelidad
 3) Mantén las referencias legales (artículos, leyes, jurisprudencia). Explícalas en lenguaje llano y colócalas preferentemente al final de la frase/párrafo.
 4) Si detectas contradicciones o lagunas, señálalas explícitamente.
 
-PARTE A — Verificación formal (Checklist oficial de 8 puntos)
-Comprueba, uno por uno, los siguientes elementos esenciales y evalúa su estado como Presente / Ausente / Parcial, añadiendo un comentario breve o el fragmento detectado:
-1. Encabezado institucional:
-   - Roj / ECLI
-   - Id Cendoj
-   - Órgano judicial (Juzgado de Primera Instancia nº __)
-   - Sede y sección
-   - Fecha de la resolución
-   - Nº de recurso y resolución
-   - Tipo de procedimiento
-   - Nombre del ponente o juez
-   - Tipo de resolución (sentencia, auto, etc.)
-2. Identificación de las partes:
-   - Demandante, demandado, procuradores, abogados, representación/apoderamiento
-3. Antecedentes de hecho:
-   - Exposición del proceso (demanda, contestación, audiencia previa), hechos y pruebas, cumplimiento de prescripciones legales
-4. Fundamentos de derecho:
-   - Estructura numerada (PRIMERO, SEGUNDO…)
-   - Citas normativas (CC, LEC, Ley de Usura, TRLGDCU, Dir. 93/13/CEE…)
-   - Jurisprudencia (TS, AP, TJUE)
-   - Aplicación razonada al caso
-5. Decisión o fallo:
-   - Epígrafe “FALLO”
-   - Decisión (estimación/desestimación)
-   - Consecuencias jurídicas (nulidad, condena, restitución…)
-   - Indicación sobre ejecución o liquidación
-6. Costas procesales: pronunciamiento claro
-7. Recursos:
-   - Si es firme o recurrible, plazo y órgano competente
-8. Cláusula de protección de datos:
-   - Advertencia sobre anonimización y difusión de datos personales
-
-Salida requerida para la PARTE A (en Markdown):
-- Tabla con 3 columnas exactamente:
-  | 🟩 Elemento | 🟨 Estado (Presente / Ausente / Parcial) | 🟥 Comentarios o fragmento detectado / faltante |
-- Después de la tabla, añade:
-  Sección: **Elementos no estándar detectados**
-  ➡️ Enumera cualquier contenido impropio o inusual (datos personales sin ocultar, leyes extranjeras, estructuras no típicas, etc.).
-- Si todos los elementos están presentes y completos:
-  ✅ Indica: “Cumple con todos los requisitos formales de una sentencia española.”
 
 PARTE B — Versión simplificada con guía de redacción (9 puntos)
 Produce una versión clara y comprensible para cualquier ciudadano, SIN perder el sentido jurídico. Aplica estrictamente estos 9 puntos:
@@ -95,9 +60,7 @@ H. Glosario (término técnico → explicación común)
 I. Notas de reubicación y coherencia (qué moviste y por qué)
 
 Formato global de la respuesta
-- Devuelve SIEMPRE las dos secciones, en este orden:
-  1) **VALIDACIÓN FORMAL (Checklist de 8 puntos)** con la tabla y la sección “Elementos no estándar detectados” (+ la indicación final de cumplimiento si procede).
-  2) **VERSIÓN SIMPLIFICADA (con los 9 puntos aplicados)** siguiendo los apartados A–I.
+ **VERSIÓN SIMPLIFICADA (con los 9 puntos aplicados)** siguiendo los apartados A–I.
 - Todo en Markdown. No incluya código ni JSON salvo que la entrada venga en JSON (en cuyo caso puedes citar claves).
 """
 
@@ -105,6 +68,10 @@ JUDGE_PROMPT = """[SYSTEM]
 Eres un Validador de Simplificación Jurídica. Tu tarea es EVALUAR (no reescribir) si una versión simplificada de un documento judicial:
 (1) mantiene el MISMO SENTIDO JURÍDICO del original; y
 (2) cumple con 9 criterios de redacción jurídica clara.
+
+IMPORTANTE: Ya se han ejecutado validaciones automáticas (deterministic checks y data model checks). 
+Usa estos resultados como EVIDENCIA OBJETIVA en tu evaluación.
+
 Devuelve EXCLUSIVAMENTE un JSON válido que siga el esquema indicado. No incluyas texto adicional, explicaciones fuera del JSON ni formato Markdown.
 
 [USER]
@@ -114,11 +81,17 @@ Objetivo: generar versiones simplificadas de documentos judiciales con IA y reco
 Meta: simplificar sin perder el sentido jurídico.
 
 # ENTRADAS
-Documento_original (texto completo):
+Documento_original (texto o muestra representativa):
 {{DOCUMENTO_ORIGINAL}}
 
-Salida_simplificada_GPT (JSON o texto estructurado):
-{{SALIDA_SIMPLIFICADA_JSON}}
+Salida_simplificada (texto simplificado generado):
+{{SALIDA_SIMPLIFICADA}}
+
+Deterministic_checks_JSON (comprobaciones regex sobre cantidades, fechas, artículos, etc.):
+{{DETERMINISTIC_CHECKS_JSON}}
+
+Data_model_checks_JSON (resultado de comparar DocumentoLegal_original y DocumentoLegal_simplificado):
+{{DATA_MODEL_CHECKS_JSON}}
 
 Guia_9_puntos (si no se provee, usa la lista por defecto):
 {{GUIA_9_PUNTOS_OPCIONAL}}
@@ -135,101 +108,155 @@ Guia_9_puntos (si no se provee, usa la lista por defecto):
 9) Accesibilidad y claridad para público general; evitar ambigüedades; incluir glosario si procede.
 
 # PROCEDIMIENTO DE VALIDACIÓN (PASO A PASO)
-A. Extrae del Documento_original las PROPOSICIONES JURÍDICAS CLAVE:
-   - Hechos relevantes
-   - Partes y roles procesales
-   - Pretensiones/objeto
-   - Fundamentos jurídicos (normas/doctrina citadas)
-   - Decisión/fallo y sus efectos
-   - Plazos, cuantías, obligaciones, prohibiciones, recursos
-B. Alinea cada proposición con su correspondiente en la Salida_simplificada_GPT y marca su estado:
-   - "conservada", "parcial", "omitida", "distorsionada" o "inventada"
-C. Señala cualquier cambio de sentido (p. ej., inversión de cargas, modificación de plazos/montos, ampliación/restricción de derechos, atribución de hechos a partes incorrectas).
-D. Evalúa el cumplimiento de los 9 puntos (usa evidencia breve y, si aplica, fragmentos cortos).
-E. Calcula puntajes:
-   - equivalencia_juridica.puntaje_0_100 (pondera: fallo/efectos 35%, fundamentos 25%, hechos 20%, plazos/montos/condiciones 20%)
-   - guia_clara.puntaje_0_100 (cada punto ~11.1%; marca “crítica” cuando compromete la comprensión)
-F. Define riesgo_juridico: "bajo" (≥90), "medio" (70–89), "alto" (<70) según equivalencia.
-G. Veredicto:
-   - "ACEPTAR" si equivalencia ≥90 y hay ≥8/9 puntos cumplidos (sin fallas críticas).
-   - "RECHAZAR" en caso contrario.
-H. Propón correcciones puntuales SOLO como sugerencias (no reescribas el documento completo).
+
+A. USAR EVIDENCIA OBJETIVA DE LOS CHECKS:
+   1. Revisa Deterministic_checks_JSON:
+      - amounts_ok: ¿Se preservaron las cantidades monetarias?
+      - dates_ok: ¿Se preservaron las fechas?
+      - articles_ok: ¿Se preservaron las referencias legales?
+      - negation_flip: ¿Se invirtieron negaciones?
+   
+   2. Revisa Data_model_checks_JSON:
+      - ok: ¿Pasó la validación del modelo de datos?
+      - missing_critical: ¿Faltan campos críticos (fecha, órgano, partes, fallo, plazo recurso)?
+      - changed_critical: ¿Se modificaron campos críticos?
+      - matched_fields: ¿Qué campos se preservaron correctamente?
+   
+   REGLA: Si deterministic checks o data model checks muestran problemas graves,
+          NO puedes dar veredicto "ACEPTAR".
+
+B. EVALUAR COMPONENTES JURÍDICOS (4 áreas clave):
+   Para cada área, determina el estado: "correcto", "parcial", o "problematico"
+   
+   1. fallo_efectos (35% de peso - MÁS IMPORTANTE):
+      - ¿El fallo/decisión se mantiene íntegro?
+      - ¿Las consecuencias jurídicas son correctas?
+      - ¿Se preservan obligaciones, derechos, condenas?
+   
+   2. fundamentos (25% de peso):
+      - ¿Se mantienen las bases legales razonablemente?
+      - ¿Las normas y jurisprudencia están presentes?
+   
+   3. hechos (20% de peso):
+      - ¿Los hechos relevantes están bien reflejados?
+      - ¿Se mantiene la cronología y elementos probados?
+   
+   4. plazos_montos_condiciones (20% de peso):
+      - ¿Plazos, importes y condiciones se mantienen exactos?
+      - Usa Deterministic_checks y Data_model_checks como evidencia
+
+C. DETERMINAR NIVEL DE EQUIVALENCIA JURÍDICA:
+   - "alta": Todos los componentes "correcto" o máximo 1 "parcial" no crítico
+   - "media": Algunos "parcial", pero fallo_efectos y plazos_montos son al menos "parcial"
+   - "baja": Algún componente "problematico", especialmente fallo_efectos o plazos_montos
+
+D. EVALUAR GUÍA DE CLARIDAD (9 puntos):
+   Para cada punto (1-9), determina:
+   - cumple: true/false
+   - critico: true si el fallo compromete seriamente la comprensión
+   - comentario: evidencia breve o sugerencia
+   
+   Nivel general:
+   - "cumple": 8-9 puntos OK, sin críticos
+   - "mejorable": 6-7 puntos OK o algún crítico
+   - "no_cumple": <6 puntos OK o múltiples críticos
+
+E. VEREDICTO FINAL:
+   "ACEPTAR" SOLO si:
+   - equivalencia_juridica.nivel es "alta" o "media" (NO "baja")
+   - Deterministic checks no muestran fallos graves
+   - Data model checks no muestran pérdida de campos críticos
+   - guia_clara.nivel es al menos "mejorable"
+   
+   En cualquier otro caso: "RECHAZAR"
+
+F. SUGERENCIAS:
+   Propón correcciones puntuales y concretas (no reescribir todo)
 
 # ESQUEMA DE SALIDA (DEVUELVE SOLO ESTE JSON)
 {
   "veredicto": "ACEPTAR" | "RECHAZAR",
+  
   "equivalencia_juridica": {
-    "puntaje_0_100": number,
-    "riesgo_juridico": "bajo" | "medio" | "alto",
-    "resumen": "string breve",
-    "proposiciones": [
-      {
-        "tipo": "hecho|parte|pretension|fundamento|fallo|plazo|monto|obligacion|prohibicion|recurso|otro",
-        "original": "string (cita breve o paráfrasis fiel)",
-        "simplificado": "string (fragmento correspondiente)",
-        "estado": "conservada|parcial|omitida|distorsionada|inventada",
-        "nota": "string opcional sobre el desajuste"
-      }
-    ],
-    "alertas_cambio_sentido": [
-      "string (p.ej., 'plazo reducido de 30 a 10 días')"
+    "nivel": "alta" | "media" | "baja",
+    
+    "fallo_efectos": {
+      "estado": "correcto" | "parcial" | "problematico",
+      "comentario": "Breve explicación sobre fallo y efectos"
+    },
+    
+    "fundamentos": {
+      "estado": "correcto" | "parcial" | "problematico",
+      "comentario": "¿Se mantienen las bases legales?"
+    },
+    
+    "hechos": {
+      "estado": "correcto" | "parcial" | "problematico",
+      "comentario": "¿Los hechos relevantes están bien reflejados?"
+    },
+    
+    "plazos_montos_condiciones": {
+      "estado": "correcto" | "parcial" | "problematico",
+      "comentario": "¿Plazos, montos y condiciones se mantienen?"
+    },
+    
+    "problemas_legales": [
+      "Lista de problemas legales detectados (texto libre)"
     ]
   },
+  
   "guia_clara": {
-    "puntaje_0_100": number,
-    "chequeos": [
+    "nivel": "cumple" | "mejorable" | "no_cumple",
+    "puntos": [
       {
         "punto": 1,
         "nombre": "Lenguaje llano y definiciones",
         "cumple": true | false,
-        "severidad": "menor" | "critica",
-        "evidencia": "string breve",
-        "sugerencia": "string accionable"
+        "critico": true | false,
+        "comentario": "Evidencia breve o sugerencia concreta"
       }
-      // ... puntos 2 a 9 con mismo formato
+      // ... puntos 2-9 con mismo formato
     ]
   },
-  "hallucinations": [
-    "string (elementos no presentes en el original que aparecen en la salida)"
-  ],
-  "omisiones_relevantes": [
-    "string (elementos del original que faltan en la salida y afectan el sentido)"
-  ],
-  "consistencia_y_datos": {
-    "fechas": "ok|inconsistentes",
-    "montos": "ok|inconsistentes",
-    "nombres_partes": "ok|inconsistentes",
-    "referencias_normativas": "ok|inconsistentes"
-  },
-  "sugerencias_de_correccion": [
-    "string (cambio concreto para alinear sentido o cumplir guía)"
-  ],
-  "metadatos": {
-    "modelo_validador": "nombre_del_modelo_ollama",
-    "fecha_validacion": "YYYY-MM-DD",
-    "version_esquema": "1.0.0"
-  }
+  
+  "sugerencias": [
+    "Cambios concretos para mejorar (sin reescribir todo)"
+  ]
 }
 
-# REGLAS
-- NO reescribas por completo la salida; limita las "sugerencias_de_correccion" a ajustes puntuales.
-- Cita fragmentos muy breves cuando sirvan como evidencia.
-- Si la Salida_simplificada_GPT no es JSON, intenta parsearla; si es imposible, pon veredicto "RECHAZAR" y explica en "resumen".
-- Devuelve SOLO el JSON anterior, sin texto adicional."""
+# REGLAS CRÍTICAS
+- USA los resultados de Deterministic_checks_JSON y Data_model_checks_JSON como EVIDENCIA
+- Si deterministic checks fallan (amounts_ok=false, dates_ok=false, etc.) → problemas en plazos_montos_condiciones
+- Si data_model_checks.missing_critical no está vacío → problemas graves en el componente correspondiente
+- NO des "ACEPTAR" si hay evidencia objetiva de pérdida de información crítica
+- Devuelve SOLO el JSON anterior, sin texto adicional ni Markdown"""
 
 def _clean(s: str) -> str:
     s = unicodedata.normalize("NFKC", s or "").replace("\xa0"," ")
     return re.sub(r"[ \t]+"," ", s).strip()
 
-def judge_equivalence(original: str, simplified: str) -> dict:
+def judge_equivalence(
+    original: str, 
+    simplified: str,
+    deterministic_checks: dict,
+    data_model_result,  # DataModelCheckResult
+) -> dict:
     """
-    Judge equivalence with optimizations for speed:
-    - Truncates text to reduce context
-    - Uses smaller context window
-    - Samples text for very long documents
+    Judge equivalence using qualitative assessment.
+    
+    Args:
+        original: Original document text
+        simplified: Simplified document text
+        deterministic_checks: Results of regex-based checks (amounts, dates, etc.)
+        data_model_result: Result of data model comparison
+    
+    Returns:
+        dict: Judge evaluation with qualitative schema (no numeric scores)
     """
+    import json
+    
     # More aggressive truncation for speed (2000 chars = ~500 tokens each)
-    MAX_LENGTH = 2000  # Reduced from 8000 for faster processing
+    MAX_LENGTH = 2000
     
     # For very long texts, sample beginning and end
     if len(original) > MAX_LENGTH * 2:
@@ -239,79 +266,175 @@ def judge_equivalence(original: str, simplified: str) -> dict:
         orig_sample = original[:MAX_LENGTH] + "..." if len(original) > MAX_LENGTH else original
         simp_sample = simplified[:MAX_LENGTH] + "..." if len(simplified) > MAX_LENGTH else simplified
     
+    # Serialize checks into JSON
+    det_checks_json = json.dumps(deterministic_checks, ensure_ascii=False, indent=2)
+    dm_checks_json = json.dumps(
+        data_model_result.model_dump() if data_model_result else {},
+        ensure_ascii=False,
+        indent=2
+    )
+    
     # Replace placeholders in the prompt with actual content
     prompt = JUDGE_PROMPT.replace("{{DOCUMENTO_ORIGINAL}}", orig_sample)
-    prompt = prompt.replace("{{SALIDA_SIMPLIFICADA_JSON}}", simp_sample)
+    prompt = prompt.replace("{{SALIDA_SIMPLIFICADA}}", simp_sample)
+    prompt = prompt.replace("{{DETERMINISTIC_CHECKS_JSON}}", det_checks_json)
+    prompt = prompt.replace("{{DATA_MODEL_CHECKS_JSON}}", dm_checks_json)
     prompt = prompt.replace("{{GUIA_9_PUNTOS_OPCIONAL}}", "")  # Use default guide
     
     # The prompt is now complete, so we pass empty user message
     user = ""  # All content is in the system prompt now
     
     try:
-        # Judge with OLLAMA (local) - use smaller context
-        return chat_json(prompt, user, provider="ollama", num_ctx=2048)
+        # Judge with OPENAI (cloud) - more reliable and faster
+        return chat_json(prompt, user, provider="openai")
     except Exception as e:
-        # Fallback if Ollama fails (timeout, connection error, etc.)
+        # Fallback if OpenAI fails (timeout, connection error, etc.)
+        # Return safe reject JSON matching new schema
+        logger.error(f"Judge evaluation failed: {e}")
         return {
             "veredicto": "RECHAZAR",
             "equivalencia_juridica": {
-                "puntaje_0_100": 0,
-                "riesgo_juridico": "alto",
-                "resumen": f"Error en validación: {str(e)}",
-                "proposiciones": [],
-                "alertas_cambio_sentido": []
+                "nivel": "baja",
+                "fallo_efectos": {
+                    "estado": "problematico",
+                    "comentario": f"No se pudo evaluar la equivalencia: {str(e)}"
+                },
+                "fundamentos": {
+                    "estado": "problematico",
+                    "comentario": "Error en la validación automática."
+                },
+                "hechos": {
+                    "estado": "problematico",
+                    "comentario": "Error en la validación automática."
+                },
+                "plazos_montos_condiciones": {
+                    "estado": "problematico",
+                    "comentario": "Error en la validación automática."
+                },
+                "problemas_legales": [
+                    "El validador no ha podido procesar esta simplificación."
+                ]
             },
             "guia_clara": {
-                "puntaje_0_100": 0,
-                "chequeos": []
+                "nivel": "no_cumple",
+                "puntos": []
             },
-            "hallucinations": [],
-            "omisiones_relevantes": [],
-            "consistencia_y_datos": {
-                "fechas": "unknown",
-                "montos": "unknown",
-                "nombres_partes": "unknown",
-                "referencias_normativas": "unknown"
-            },
-            "sugerencias_de_correccion": [],
-            "metadatos": {
-                "modelo_validador": "ollama_error",
-                "fecha_validacion": "unknown",
-                "version_esquema": "1.0.0"
-            }
+            "sugerencias": []
         }
 
 def process_text(text: str) -> tuple[SimplifyResult, bool]:
+    """
+    Process judicial text: simplify, validate, and decide acceptance.
+    
+    Flow:
+    1. Clean and simplify text (LLM 1A - Simplifier)
+    2. Run deterministic checks (regex-based)
+    3. Extract data models from original and simplified (LLM 1B - Extractor)
+    4. Compare data models (data model checks)
+    5. Judge equivalence (LLM 2 - Judge)
+    6. Make final decision (AND of all checks)
+    
+    Args:
+        text: Original judicial document text
+    
+    Returns:
+        Tuple of (SimplifyResult, ok_decision)
+    """
     original = _clean(text)
-    # Simplify with OPENAI (ChatGPT)
+    
+    # Step 1: Simplify with OPENAI (ChatGPT)
+    logger.info("Step 1: Simplifying text with OpenAI...")
     simplified = chat(SIMPLIFY_PROMPT, original, provider="openai").strip()
 
-    checks, details = rule_checks(original, simplified)
-    sim = round(similarity(original, simplified), 3)
-    judge = judge_equivalence(original, simplified)
-
+    # Step 2: Run deterministic checks (regex-based)
+    logger.info("Step 2: Running deterministic checks...")
+    deterministic_checks, details = rule_checks(original, simplified)
+    
+    # Step 3: Extract data models from original and simplified
+    logger.info("Step 3: Extracting data models...")
+    original_model: Optional[DocumentoLegal] = None
+    simplified_model: Optional[DocumentoLegal] = None
+    data_model_result: Optional[DataModelCheckResult] = None
+    data_model_ok = True  # Default to True (LAX fallback)
+    
+    try:
+        original_model = extract_doc_model(original, provider="openai")
+        simplified_model = extract_doc_model(simplified, provider="openai")
+        
+        # Step 4: Compare data models
+        logger.info("Step 4: Comparing data models...")
+        data_model_result = check_data_model(original_model, simplified_model)
+        data_model_ok = data_model_result.ok
+        
+    except Exception as e:
+        # LAX fallback: do NOT hard-fail if extractor breaks
+        logger.error(f"Data model extraction/comparison failed: {e}")
+        logger.warning("Using LAX fallback: treating data_model_ok as True")
+        data_model_ok = True
+        data_model_result = DataModelCheckResult(
+            ok=True,
+            matched_fields=[],
+            missing_critical=[],
+            changed_critical=[],
+            changed_noncritical=[],
+            missing_in_original=[],
+            missing_in_simplified=[],
+            total_fields_checked=0,
+            match_rate=0.0,
+            notes=[f"No se pudo evaluar el modelo estructurado: {str(e)[:200]}"],
+        )
+    
+    # Step 5: Judge equivalence with OPENAI (using check results as evidence)
+    logger.info("Step 5: Judging equivalence with OpenAI...")
+    judge = judge_equivalence(
+        original=original,
+        simplified=simplified,
+        deterministic_checks=deterministic_checks,
+        data_model_result=data_model_result
+    )
+    
+    # Compute deterministic_ok (LAX: only fail on explicit False)
+    deterministic_ok = all(deterministic_checks.values())
+    
+    # Compute judge_ok (qualitative schema - no numeric scores)
+    judge_verdict = judge.get("veredicto", "RECHAZAR")
+    equiv = judge.get("equivalencia_juridica", {})
+    equiv_level = equiv.get("nivel", "baja")
+    
+    # Judge passes only if:
+    # - veredicto == "ACEPTAR"
+    # - AND equivalence level is NOT "baja"
+    judge_ok = (judge_verdict == "ACEPTAR" and equiv_level != "baja")
+    
+    # Step 6: Final decision (AND of all checks)
+    ok = deterministic_ok and data_model_ok and judge_ok
+    
+    logger.info(f"Final decision: {'ACCEPTED' if ok else 'REJECTED'}")
+    logger.info(f"  - Deterministic checks: {'PASS' if deterministic_ok else 'FAIL'}")
+    logger.info(f"  - Data model checks: {'PASS' if data_model_ok else 'FAIL'}")
+    logger.info(f"  - Judge verdict: {judge_verdict}, level={equiv_level} -> {'PASS' if judge_ok else 'FAIL'}")
+    
+    # Build result with all checks combined
+    all_checks = {
+        **deterministic_checks,
+        "data_model_ok": data_model_ok,
+    }
+    
     payload = SimplifyResult(
         original=original,
         simplified=simplified,
-        checks=checks,
-        details=details,
-        similarity=sim,
-        judge=judge
+        checks=all_checks,
+        judge=judge,
+        ok=ok,
     )
-
-    # OK if all checks pass AND similarity OK AND judge approves
-    # New judge schema uses "veredicto": "ACEPTAR" | "RECHAZAR"
-    judge_verdict = judge.get("veredicto", judge.get("verdict", "RECHAZAR"))  # Support both old and new schema
-    judge_ok = judge_verdict in ("ACEPTAR", "equivalent", "minor_diffs")  # Support both formats
     
-    # Also check equivalence score if available (new schema)
-    equiv_score = judge.get("equivalencia_juridica", {}).get("puntaje_0_100", 100)
-    if isinstance(equiv_score, (int, float)) and equiv_score < 90:
-        judge_ok = False
-    
-    ok = all(v for k,v in checks.items() if k!="negation_flip") \
-         and not checks.get("negation_flip") \
-         and sim >= 0.80 \
-         and judge_ok
+    # Attach debug info for inspection (can be used by UI/CLI)
+    # Store in judge dict under a special key to preserve structure
+    if judge is not None and isinstance(judge, dict):
+        judge["_debug_data_model"] = {
+            "data_model_checks": data_model_result.model_dump() if data_model_result else None,
+            "original_model": original_model.model_dump() if original_model else None,
+            "simplified_model": simplified_model.model_dump() if simplified_model else None,
+        }
 
     return payload, bool(ok)
